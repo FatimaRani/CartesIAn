@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SECAI Research Landscape Map</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --grid: #cbd5e1;
+      --axis: #334155;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --emerald: #10b981;
+      --violet: #8b5cf6;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container { max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .hero, .layout { display: grid; gap: 20px; }
+    .hero { grid-template-columns: 1.2fr 0.8fr; margin-bottom: 20px; }
+    .layout { grid-template-columns: 1.15fr 0.85fr; align-items: start; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+    .card-inner, .panel { padding: 22px; }
+    h1 { margin: 0 0 8px; font-size: 2rem; line-height: 1.1; }
+    h2 { margin: 0 0 10px; font-size: 1.25rem; }
+    p { margin: 0; color: var(--muted); line-height: 1.6; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .stat {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: #fbfdff;
+    }
+    .stat .label { font-size: .82rem; color: var(--muted); margin-bottom: 6px; }
+    .stat .value { font-size: 1.2rem; font-weight: 700; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    input, select, button {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: white;
+      color: var(--text);
+      padding: 11px 14px;
+      font: inherit;
+    }
+    input { min-width: 280px; flex: 1; }
+    button { cursor: pointer; }
+
+    .plot-wrap { padding: 18px; }
+    .svg-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 22px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      border: 1px solid var(--border);
+    }
+    svg { width: 100%; height: 100%; display: block; }
+
+    .grid-line { stroke: var(--grid); stroke-width: 1; opacity: .65; }
+    .axis-line { stroke: var(--axis); stroke-width: 2.2; }
+    .tick-text { font-size: 12px; fill: #64748b; }
+    .axis-label { font-size: 16px; fill: var(--axis); font-weight: 700; }
+    .semantic-tick { font-size: 11px; fill: #475569; font-weight: 600; }
+    .semantic-guide { font-size: 11px; fill: #94a3b8; font-style: italic; }
+    .dot { cursor: pointer; }
+    .label { font-size: 11px; fill: #1e293b; pointer-events: none; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: .82rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      border: 1px solid transparent;
+    }
+    .badge.CompositeAI { background: #dbeafe; color: #1d4ed8; border-color: #bfdbfe; }
+    .badge.AIComputeParadigms { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .badge.IntelligentMedicalDevices { background: #ffe4e6; color: #be123c; border-color: #fecdd3; }
+    .badge.AIMethodsforHealth { background: #d1fae5; color: #047857; border-color: #a7f3d0; }
+    .badge.SocietalFrameworkforAI { background: #ede9fe; color: #6d28d9; border-color: #ddd6fe; }
+
+    .name { font-size: 1.6rem; font-weight: 800; margin-bottom: 6px; }
+    .sub { color: var(--muted); margin-bottom: 16px; }
+    .detail-grid { display: grid; gap: 12px; margin: 18px 0; }
+    .detail {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #fcfdff;
+    }
+    .detail strong { display: block; margin-bottom: 6px; font-size: .9rem; }
+
+    .legend {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font-size: .92rem;
+      color: var(--muted);
+    }
+    .swatch { width: 13px; height: 13px; border-radius: 50%; flex: 0 0 13px; }
+    .footer-note { margin-top: 14px; font-size: .9rem; color: #64748b; }
+
+    @media (max-width: 1100px) {
+      .hero, .layout { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 700px) {
+      .container { padding: 16px; }
+      .stats, .legend { grid-template-columns: 1fr; }
+      input { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <div class="card">
+        <div class="card-inner">
+          <h1>SECAI Graduate School Research Map</h1>
+          <p>
+            Interactive Cartesian map of SECAI people and topics. This version uses a quadrant-style interpretation:
+            <strong>negative x = model-centric AI</strong>, <strong>positive x = physical systems & devices</strong>,
+            <strong>negative y = formal / foundational work</strong>, and <strong>positive y = domain-facing application areas</strong>.
+          </p>
+          <div class="stats" id="stats"></div>
+          <div class="controls">
+            <input id="searchInput" type="text" placeholder="Search by name, supervisor area, topic, or field..." />
+            <select id="groupFilter"></select>
+            <select id="areaFilter"></select>
+            <button id="resetBtn">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-inner">
+          <h2>Reading the four quadrants</h2>
+          <p>
+            Upper-left clusters software and model-heavy work that is also application-facing, such as computational biology or health AI. Upper-right emphasizes applied robotics, sensors, surgery, and device-linked systems. Lower-left captures formal, symbolic, and theoretical AI. Lower-right captures compute hardware, neuromorphic platforms, chips, and embedded infrastructure.
+          </p>
+          <div class="legend">
+            <div class="legend-item"><span class="swatch" style="background:var(--blue)"></span>Composite AI</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--amber)"></span>AI Compute Paradigms</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--rose)"></span>Intelligent Medical Devices</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--emerald)"></span>AI Methods for Health</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--violet)"></span>Societal Framework for AI</div>
+          </div>
+          <p class="footer-note">
+            Coordinates are interpretive placements from the SECAI Academic Fellows and Graduate School pages, using topic titles, supervisors, and chair descriptions.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <div class="card plot-wrap">
+        <div class="svg-wrap">
+          <svg id="plot" viewBox="0 0 900 900" aria-label="SECAI research map"></svg>
+        </div>
+      </div>
+      <div class="card panel" id="details"></div>
+    </section>
+  </div>
+
+  <script>
+    const people = [
+      { name: "Bjoern Andres", chair: "Machine Learning for Computer Vision", institution: "TU Dresden", area: "Composite AI", group: "Academic Fellows", topic: "Computer vision and machine learning", x: -0.62, y: 0.18, rationale: "Model-centric AI with strong application reach through computer vision." },
+      { name: "Christel Baier", chair: "Algebraic and Logical Foundations of Computer Science", institution: "TU Dresden", area: "Composite AI", group: "Academic Fellows", topic: "Formal and logical foundations", x: -0.94, y: -0.82, rationale: "Deeply foundational and strongly on the symbolic/theoretical side." },
+      { name: "Martin Bogdan", chair: "Neuromorphic Information Processing", institution: "Leipzig University", area: "AI Compute Paradigms", group: "Academic Fellows", topic: "Neuromorphic information processing", x: 0.68, y: -0.58, rationale: "Hardware-centric compute research with strong neuromorphic emphasis." },
+      { name: "Roberto Calandra", chair: "Machine Learning for Robotics", institution: "TU Dresden", area: "Intelligent Medical Devices", group: "Academic Fellows", topic: "Machine learning for robotics", x: 0.64, y: 0.52, rationale: "Applied robotics belongs in the device-facing and application-facing quadrant." },
+      { name: "Frank H.P. Fitzek", chair: "Communication Networks", institution: "TU Dresden", area: "AI Compute Paradigms", group: "Academic Fellows", topic: "Communication networks", x: 0.54, y: 0.12, rationale: "Infrastructure and systems work sits to the physical-systems side with moderate application orientation." },
+      { name: "Jochen Hampe", chair: "Internal Medicine and Gastroenterology", institution: "TU Dresden", area: "AI Methods for Health", group: "Academic Fellows", topic: "Clinical medicine", x: -0.08, y: 0.92, rationale: "Strongly domain-facing and clinical, but not especially hardware-centric." },
+      { name: "Jakob Kather", chair: "Clinical Artificial Intelligence", institution: "TU Dresden", area: "AI Methods for Health", group: "Academic Fellows", topic: "Clinical AI", x: -0.28, y: 0.88, rationale: "Application-facing clinical AI with software/model emphasis." },
+      { name: "Markus Krötzsch", chair: "Knowledge-Based Systems", institution: "TU Dresden", area: "Composite AI", group: "Academic Fellows", topic: "Knowledge-based systems", x: -0.84, y: -0.42, rationale: "Symbolic and knowledge-centric AI is strongly left and foundational." },
+      { name: "Anne Lauber-Rönsberg", chair: "Civil Law, Intellectual Property, Media and Data Protection Law", institution: "TU Dresden", area: "Societal Framework for AI", group: "Academic Fellows", topic: "Law and data protection", x: -0.12, y: 0.96, rationale: "Application-facing governance work with little hardware affinity." },
+      { name: "Jens Lehmann", chair: "Amazon Alexa AI", institution: "Amazon", area: "Composite AI", group: "Academic Fellows", topic: "Applied AI and language technology", x: -0.56, y: 0.46, rationale: "Software/model centric and applied, especially toward language/knowledge systems." },
+      { name: "Carsten Lutz", chair: "Knowledge Representation", institution: "Leipzig University", area: "Composite AI", group: "Academic Fellows", topic: "Knowledge representation", x: -0.92, y: -0.36, rationale: "Canonical symbolic AI on the foundational side." },
+      { name: "Christian Mayr", chair: "Highly-Parallel VLSI Systems and Neuro-Microelectronics", institution: "TU Dresden", area: "AI Compute Paradigms", group: "Academic Fellows", topic: "VLSI and neuromicroelectronics", x: 0.90, y: -0.72, rationale: "Chips, embedded systems, and neuromorphic hardware belong at the lower-right extreme." },
+      { name: "Jens Meiler", chair: "Institute for Drug Discovery", institution: "Leipzig University", area: "AI Methods for Health", group: "Academic Fellows", topic: "Drug discovery", x: -0.16, y: 0.76, rationale: "Strong biomedical application focus with computational methods." },
+      { name: "Thomas Mikolajick", chair: "Nanoelectronics", institution: "TU Dresden", area: "AI Compute Paradigms", group: "Academic Fellows", topic: "Nanoelectronics", x: 0.96, y: -0.88, rationale: "Most strongly aligned with chips/materials and foundational hardware." },
+      { name: "Guido Montúfar", chair: "Mathematical Machine Learning", institution: "MPI MiS", area: "Composite AI", group: "Academic Fellows", topic: "Mathematical machine learning", x: -0.86, y: -0.72, rationale: "Foundational mathematics and model theory sit in the lower-left quadrant." },
+      { name: "Sayan Mukherjee", chair: "AI", institution: "Leipzig University", area: "AI Methods for Health", group: "Academic Fellows", topic: "AI and data science", x: -0.46, y: 0.42, rationale: "Method-heavy AI with broad application reach into biology and health." },
+      { name: "Kristin Reiche", chair: "Diagnostics", institution: "Fraunhofer IZI", area: "AI Methods for Health", group: "Academic Fellows", topic: "Diagnostics", x: -0.08, y: 0.82, rationale: "Application-facing diagnostics with modest systems orientation." },
+      { name: "Sebastian Rudolph", chair: "Computational Logic", institution: "TU Dresden", area: "Composite AI", group: "Academic Fellows", topic: "Computational logic", x: -0.94, y: -0.54, rationale: "Formal logic belongs clearly in the lower-left quadrant." },
+      { name: "Ivo Sbalzarini", chair: "Scientific Computing for Systems Biology", institution: "TU Dresden", area: "AI Methods for Health", group: "Academic Fellows", topic: "Systems biology", x: -0.34, y: 0.68, rationale: "Computational biology is application-facing but still software/model centric." },
+      { name: "Stephanie Schiedermair", chair: "European Law, Public International Law and German Public Law", institution: "Leipzig University", area: "Societal Framework for AI", group: "Academic Fellows", topic: "Public law and AI governance", x: -0.18, y: 0.94, rationale: "Law and governance belong near the upper-left, high application and non-hardware." },
+      { name: "Stefanie Speidel", chair: "Translational Surgical Oncology", institution: "NCT Dresden", area: "Intelligent Medical Devices", group: "Academic Fellows", topic: "Surgical oncology", x: 0.42, y: 0.88, rationale: "Highly application-facing and close to devices/robotics/surgery." },
+      { name: "Peter Stadler", chair: "Bioinformatics", institution: "Leipzig University", area: "AI Methods for Health", group: "Academic Fellows", topic: "Bioinformatics", x: -0.42, y: 0.64, rationale: "Computational biology on the applied side but still left of center due to software methods." },
+      { name: "Ronald Tetzlaff", chair: "Fundamentals of Electrical Engineering", institution: "TU Dresden", area: "AI Compute Paradigms", group: "Academic Fellows", topic: "Electrical engineering", x: 0.82, y: -0.70, rationale: "Foundational hardware and engineering." },
+      { name: "Max von Renesse", chair: "Stochastics", institution: "Leipzig University", area: "Composite AI", group: "Academic Fellows", topic: "Stochastics", x: -0.82, y: -0.74, rationale: "Core mathematics on the foundational/model side." },
+
+      { name: "Gregory Veldhuizen", chair: "Clinical Scientist", institution: "SECAI Graduate School", area: "AI Methods for Health", group: "Graduate School", topic: "Clinical Scientist supervised by Jakob Kather", x: -0.18, y: 0.90, rationale: "Clinical AI work is strongly application-facing with moderate software emphasis." },
+      { name: "Carolin Schimmelpfennig", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Methods for Health", group: "Graduate School", topic: "Diagnostics-focused project with Kristin Reiche", x: -0.10, y: 0.78, rationale: "Diagnostics sits high on application-facing health AI." },
+      { name: "Simon Hosemann", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Composite AI", group: "Graduate School", topic: "Intuitive Modelling support for Knowledge-Based Systems", x: -0.92, y: -0.28, rationale: "Knowledge-based systems are foundational and model-centric." },
+      { name: "Johnny Alexander Jimenez Siegert", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Compute Paradigms", group: "Graduate School", topic: "Spinnaker Cloud Computing for Computer-aided Drug Discovery", x: 0.48, y: 0.42, rationale: "Bridges physical compute platforms with an applied drug-discovery target." },
+      { name: "Tim Langer", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Intelligent Medical Devices", group: "Graduate School", topic: "Surg-Morph: Neuromorphic Surgical Video Processing on the SpiNNaker2 Platform", x: 0.70, y: 0.58, rationale: "Strongly device-facing and application-facing through surgery plus neuromorphic hardware." },
+      { name: "Rajab Aghamov", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Composite AI", group: "Graduate School", topic: "Explaining Composite AI: From Formal Analysis to Overall Understanding", x: -0.82, y: -0.50, rationale: "Formal analysis of composite AI is foundational and left-sided." },
+      { name: "Danush Kumar Venkatesh", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Intelligent Medical Devices", group: "Graduate School", topic: "Sim2Real: Simulated Training and Test Data for Biomedical Image Analysis", x: -0.42, y: 0.72, rationale: "Biomedical image analysis is applied; Sim2Real keeps it model-centric rather than hardware-centric." },
+      { name: "Max Braungardt", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Compute Paradigms", group: "Graduate School", topic: "Hardware Realization of the Modified Stochastic Synaptic Model", x: 0.92, y: -0.58, rationale: "Hardware realization of neuromorphic synaptic models belongs clearly in lower-right." },
+      { name: "Max Beining", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Compute Paradigms", group: "Graduate School", topic: "Spinnaker Cloud Computing for Computer-aided Drug Discovery", x: 0.48, y: 0.42, rationale: "Compute-platform plus drug-discovery work spans applied compute and translational science." },
+      { name: "Adnan Haidar", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Compute Paradigms", group: "Graduate School", topic: "MemAI: Memristive Dynamic Models for Smart AI Systems", x: 0.88, y: -0.60, rationale: "Memristive AI systems are hardware-heavy and still rather foundational." },
+      { name: "Deianira Fejzaj", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Compute Paradigms", group: "Graduate School", topic: "2D-Material-Based Synapses for Neuromorphic Computing", x: 0.98, y: -0.72, rationale: "Materials and synapses for neuromorphic computing align with chips/materials at the lower-right edge." },
+      { name: "Radhika Juglan", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Methods for Health", group: "Graduate School", topic: "AI in Oncology", x: -0.26, y: 0.90, rationale: "AI in oncology is strongly application-facing health AI with model/software emphasis." },
+      { name: "Johannes Klier", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Methods for Health", group: "Graduate School", topic: "Prediction of cancer therapy effectiveness from Omics data through structural modeling and AI", x: -0.34, y: 0.82, rationale: "Omics plus AI remains left-of-center but strongly domain-facing in oncology." },
+      { name: "Julia Belyaeva", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Methods for Health", group: "Graduate School", topic: "Teaching artificial intelligence conformational dynamics of proteins", x: -0.46, y: 0.60, rationale: "Protein dynamics is computational biology, applied but still model-centric." },
+      { name: "Susu Hu", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Intelligent Medical Devices", group: "Graduate School", topic: "GeoSOP: Geometry for surgical outcome prediction", x: 0.10, y: 0.82, rationale: "Surgical outcome prediction is highly application-facing, slightly to the device/surgery side." },
+      { name: "Charlotte Langer", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Societal Framework for AI", group: "Graduate School", topic: "The Use of AI by the Civil Service in Light of the Principles of Democracy and the Rule of Law", x: -0.06, y: 0.98, rationale: "Law, democracy, and rule-of-law work sit at the very top, with little hardware focus." },
+      { name: "Christian Vielhaus", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Intelligent Medical Devices", group: "Graduate School", topic: "AI Controlled Wireless Mesh Networks for Medical Applications in Crisis Situations", x: 0.62, y: 0.52, rationale: "Medical network infrastructure is both systems-oriented and application-facing." },
+      { name: "Zdravko Dugonjić", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Intelligent Medical Devices", group: "Graduate School", topic: "Data-driven tactile sensing for robot-assisted cancer surgery", x: 0.78, y: 0.74, rationale: "Robotics and sensing for surgery belong strongly in the upper-right quadrant." },
+      { name: "Lidia Roszko", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Methods for Health", group: "Graduate School", topic: "Adaptive / Context Sensitive Data Provision in Mobile Applications", x: 0.12, y: 0.70, rationale: "Application-facing digital health work with some systems orientation." },
+      { name: "Jonas Schulz", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Compute Paradigms", group: "Graduate School", topic: "Communication-networks aligned doctoral work", x: 0.58, y: 0.06, rationale: "Placed near networks/systems with only mild application orientation from the page information available." },
+      { name: "Hoang Dao", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Methods for Health", group: "Graduate School", topic: "Features of Fitness Landscapes", x: -0.58, y: 0.32, rationale: "Computational biology topic with stronger theoretical flavor than most health projects." },
+      { name: "Patrick Schöfer", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Compute Paradigms", group: "Graduate School", topic: "Neuromorphic-information-processing aligned doctoral work", x: 0.72, y: -0.26, rationale: "Placed on the compute-hardware side with moderate foundational character." },
+      { name: "Haadia Amjad", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Intelligent Medical Devices", group: "Graduate School", topic: "Explainable AI for reliable computer assisted surgery", x: 0.18, y: 0.84, rationale: "Computer-assisted surgery is highly application-facing; explainability keeps it partly model-centric." },
+      { name: "Charvi Jain", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Methods for Health", group: "Graduate School", topic: "External Systems Biology Knowledge Integration in Large Language Models", x: -0.72, y: 0.68, rationale: "LLMs and knowledge integration sit far left on the model side but high due to biology application." },
+      { name: "Maximilian Salomon", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Methods for Health", group: "Graduate School", topic: "What are GPCRs and why are they important?", x: -0.32, y: 0.52, rationale: "Biological target discovery is application-facing but still computational/life-science oriented." },
+      { name: "Tom Friese", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Composite AI", group: "Graduate School", topic: "Large Language Models and the Formalization of Mathematics", x: -0.88, y: -0.08, rationale: "Combines LLMs with formalization, staying very model-centric with partial theoretical grounding." },
+      { name: "Jonas Karge", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Composite AI", group: "Graduate School", topic: "Multi-agent Belief Management", x: -0.94, y: -0.22, rationale: "Belief management is classic symbolic/model-centric work with foundational flavor." },
+      { name: "Moritz Hehl", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Composite AI", group: "Graduate School", topic: "Theoretical Foundations of Ethical and Interpretable Diffusion Models", x: -0.82, y: -0.38, rationale: "Diffusion models remain left/model-centric, while the theoretical framing places it below center." },
+      { name: "Deniz Kucukahmetier", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Methods for Health", group: "Graduate School", topic: "StochasticAI – Integrating Stochastic Modeling with AI", x: -0.64, y: 0.22, rationale: "Methodological AI with some application link but a relatively theoretical flavor." },
+      { name: "Dominik Rusovac", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Composite AI", group: "Graduate School", topic: "Answer Set Navigation alongside Quantitative Reasoning", x: -0.92, y: -0.26, rationale: "Answer-set and quantitative reasoning belong in the foundational symbolic region." },
+      { name: "Alex Ivliev", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Composite AI", group: "Graduate School", topic: "FunLog: A Functional Approach to Modular Logic Programming", x: -0.96, y: -0.34, rationale: "Logic programming is among the clearest lower-left placements." },
+      { name: "Lukas Böhm", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Methods for Health", group: "Graduate School", topic: "Learning the Rules of Molecular Design", x: -0.54, y: 0.56, rationale: "Molecular design sits in computational biology with strong model emphasis." },
+      { name: "Toni Oestereich", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Compute Paradigms", group: "Graduate School", topic: "AI-Accelerated Drug Discovery on the SpiNNaker2 Platform", x: 0.56, y: 0.46, rationale: "SpiNNaker2 plus drug discovery places this on the systems side and above center due to biomedical application." },
+      { name: "Giulio Pacciarotti", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Methods for Health", group: "Graduate School", topic: "Integration of Structured Knowledge into Language Models for Cell Biology", x: -0.76, y: 0.72, rationale: "Language models and structured knowledge are strongly model-centric but clearly aimed at cell biology." },
+      { name: "Nils Küchenmeister", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Composite AI", group: "Graduate School", topic: "Explainable AI for reliable computer assisted surgery", x: -0.18, y: 0.82, rationale: "Explainable AI in surgery is applied, though less device-facing than robotics or sensors." },
+      { name: "Max Haufe", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Intelligent Medical Devices", group: "Graduate School", topic: "Tact-Morph: Tactile Sensor & Robotics Processing on the SpiNNaker2 Neuromorphic Compute Platform", x: 0.86, y: 0.58, rationale: "Tactile sensors, robotics, and SpiNNaker2 make this one of the clearest upper-right placements." },
+      { name: "Fatima Rani", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "AI Compute Paradigms", group: "Graduate School", topic: "BioAI: Bio-Computing for Sustainable and Trustworthy Artificial Intelligence Computation", x: 0.42, y: 0.30, rationale: "Bio-computing for AI computation spans hardware/systems and application motives, but not as device-heavy as chips projects." },
+      { name: "Pascal Kettmann", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Composite AI", group: "Graduate School", topic: "Non-Monotonic Uncertainty Handling and Learning", x: -0.88, y: -0.30, rationale: "Non-monotonic reasoning and learning stay on the foundational symbolic/model side." },
+      { name: "Anneli Hummel", chair: "Doctoral Student", institution: "SECAI Graduate School", area: "Intelligent Medical Devices", group: "Graduate School", topic: "SAVi: Semantic Analysis of Surgical Videos", x: -0.10, y: 0.84, rationale: "Surgical video analysis is highly application-facing, though more software/model-driven than robotics or sensors." }
+    ];
+
+    const colors = {
+      "Composite AI": getCss('--blue'),
+      "AI Compute Paradigms": getCss('--amber'),
+      "Intelligent Medical Devices": getCss('--rose'),
+      "AI Methods for Health": getCss('--emerald'),
+      "Societal Framework for AI": getCss('--violet')
+    };
+
+    const svg = document.getElementById('plot');
+    const details = document.getElementById('details');
+    const searchInput = document.getElementById('searchInput');
+    const areaFilter = document.getElementById('areaFilter');
+    const groupFilter = document.getElementById('groupFilter');
+    const resetBtn = document.getElementById('resetBtn');
+    const statsEl = document.getElementById('stats');
+
+    let selected = people.find(p => p.group === 'Graduate School') || people[0];
+    let filtered = [...people];
+
+    function getCss(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+    function areaClass(area) { return area.replace(/\s+/g, ''); }
+    function toPlotX(x) { return 90 + ((x + 1) / 2) * 720; }
+    function toPlotY(y) { return 810 - ((y + 1) / 2) * 720; }
+    function line(x1, y1, x2, y2, cls) {
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      l.setAttribute('x1', x1); l.setAttribute('y1', y1);
+      l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+      l.setAttribute('class', cls);
+      return l;
+    }
+    function text(x, y, content, cls) {
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', x); t.setAttribute('y', y);
+      t.setAttribute('class', cls); t.textContent = content;
+      return t;
+    }
+
+    function renderStats() {
+      const gs = people.filter(p => p.group === 'Graduate School');
+      const af = people.filter(p => p.group === 'Academic Fellows');
+      statsEl.innerHTML = `
+        <div class="stat"><div class="label">Graduate School</div><div class="value">${gs.length}</div></div>
+        <div class="stat"><div class="label">Academic Fellows</div><div class="value">${af.length}</div></div>
+        <div class="stat"><div class="label">Filtered points</div><div class="value">${filtered.length}</div></div>
+        <div class="stat"><div class="label">Selected group</div><div class="value">${groupFilter?.value || 'All'}</div></div>
+      `;
+    }
+
+    function initFilter() {
+      const groups = ['All', 'Graduate School', 'Academic Fellows'];
+      groupFilter.innerHTML = groups.map(g => `<option value="${g}">${g}</option>`).join('');
+      groupFilter.value = 'Graduate School';
+      const areas = ['All', ...new Set(people.map(p => p.area))];
+      areaFilter.innerHTML = areas.map(a => `<option value="${a}">${a}</option>`).join('');
+    }
+
+    function applyFilters() {
+      const q = searchInput.value.trim().toLowerCase();
+      const area = areaFilter.value;
+      const group = groupFilter.value;
+      filtered = people.filter(p => {
+        const hay = `${p.name} ${p.chair} ${p.institution} ${p.area} ${p.group} ${p.topic}`.toLowerCase();
+        return hay.includes(q) && (area === 'All' || p.area === area) && (group === 'All' || p.group === group);
+      });
+      if (!filtered.find(p => p.name === selected.name)) selected = filtered[0] || people[0];
+      renderStats();
+      renderPlot();
+      renderDetails();
+    }
+
+    function renderPlot() {
+      const numericTicks = [-1, -0.5, 0, 0.5, 1];
+      const xTicks = [
+        { x: -0.92, label: 'vLLMs' },
+        { x: -0.78, label: 'LLMs' },
+        { x: -0.60, label: 'VAEs' },
+        { x: -0.42, label: 'CNNs' },
+        { x: -0.24, label: 'Neural Nets' },
+        { x: 0.24, label: 'Networks' },
+        { x: 0.44, label: 'Sensors' },
+        { x: 0.64, label: 'Robotics' },
+        { x: 0.82, label: 'Chips' },
+        { x: 0.94, label: 'Neuromorphic HW' }
+      ];
+      const yTicks = [
+        { y: -0.92, label: 'Logic & KR' },
+        { y: -0.72, label: 'Theory & Maths' },
+        { y: -0.50, label: 'Formal Methods' },
+        { y: -0.28, label: 'Reasoning' },
+        { y: 0.24, label: 'Computational Biology' },
+        { y: 0.46, label: 'Medicine' },
+        { y: 0.68, label: 'Ethics' },
+        { y: 0.90, label: 'Laws / Governance' }
+      ];
+
+      svg.innerHTML = '';
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      bg.setAttribute('x', 0); bg.setAttribute('y', 0); bg.setAttribute('width', 900); bg.setAttribute('height', 900); bg.setAttribute('fill', 'transparent');
+      svg.appendChild(bg);
+
+      numericTicks.forEach(t => {
+        const x = toPlotX(t), y = toPlotY(t);
+        svg.appendChild(line(x, 90, x, 810, 'grid-line'));
+        svg.appendChild(line(90, y, 810, y, 'grid-line'));
+        const xt = text(x, 835, t.toString(), 'tick-text'); xt.setAttribute('text-anchor', 'middle'); svg.appendChild(xt);
+        const yt = text(72, y + 4, t.toString(), 'tick-text'); yt.setAttribute('text-anchor', 'end'); svg.appendChild(yt);
+      });
+
+      svg.appendChild(line(450, 90, 450, 810, 'axis-line'));
+      svg.appendChild(line(90, 450, 810, 450, 'axis-line'));
+
+      const xLeft = text(118, 872, 'Model-centric AI', 'axis-label'); xLeft.setAttribute('text-anchor', 'start');
+      const xRight = text(782, 872, 'Devices & Physical Systems', 'axis-label'); xRight.setAttribute('text-anchor', 'end');
+      const yTop = text(845, 120, 'Application Domains', 'axis-label'); yTop.setAttribute('text-anchor', 'end');
+      const yBottom = text(845, 800, 'Formal Foundations', 'axis-label'); yBottom.setAttribute('text-anchor', 'end');
+      svg.appendChild(xLeft); svg.appendChild(xRight); svg.appendChild(yTop); svg.appendChild(yBottom);
+
+      const xGuide = text(450, 888, 'negative x → neural/model families | positive x → chips, sensors, robotics, infrastructure', 'semantic-guide');
+      xGuide.setAttribute('text-anchor', 'middle'); svg.appendChild(xGuide);
+      const yGuide = text(28, 450, 'negative y → logic, KR, maths | positive y → biology, medicine, ethics, law', 'semantic-guide');
+      yGuide.setAttribute('text-anchor', 'middle'); yGuide.setAttribute('transform', 'rotate(-90 28 450)'); svg.appendChild(yGuide);
+
+      xTicks.forEach(item => {
+        const x = toPlotX(item.x);
+        const tick = line(x, 810, x, 820, 'axis-line'); tick.setAttribute('stroke-width', '1.4'); svg.appendChild(tick);
+        const label = text(x, item.x < 0 ? 848 : 864, item.label, 'semantic-tick');
+        label.setAttribute('text-anchor', 'middle'); svg.appendChild(label);
+      });
+
+      yTicks.forEach(item => {
+        const y = toPlotY(item.y);
+        const tick = line(80, y, 90, y, 'axis-line'); tick.setAttribute('stroke-width', '1.4'); svg.appendChild(tick);
+        const label = text(76, y + 4, item.label, 'semantic-tick'); label.setAttribute('text-anchor', 'end'); svg.appendChild(label);
+      });
+
+      filtered.forEach(person => {
+        const gx = toPlotX(person.x), gy = toPlotY(person.y);
+        const group = document.createElementNS('http://www.w3.org/2000/svg', 'g'); group.setAttribute('class', 'dot');
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', gx); circle.setAttribute('cy', gy); circle.setAttribute('r', selected.name === person.name ? 9 : 6.5);
+        circle.setAttribute('fill', colors[person.area]); circle.setAttribute('stroke', '#fff'); circle.setAttribute('stroke-width', selected.name === person.name ? 4 : 2.2);
+        const lbl = text(gx + 10, gy - 10, person.name, 'label'); lbl.setAttribute('text-anchor', 'start');
+        group.appendChild(circle); group.appendChild(lbl);
+        group.addEventListener('click', () => { selected = person; renderPlot(); renderDetails(); });
+        svg.appendChild(group);
+      });
+    }
+
+    function renderDetails() {
+      const p = selected;
+      details.innerHTML = `
+        <div class="badge ${areaClass(p.area)}">${p.area}</div>
+        <div class="name">${p.name}</div>
+        <div class="sub">${p.chair}<br>${p.institution}</div>
+        <div class="detail-grid">
+          <div class="detail"><strong>Coordinates</strong>x = ${p.x.toFixed(2)} · y = ${p.y.toFixed(2)}</div>
+          <div class="detail"><strong>Group</strong>${p.group}</div>
+          <div class="detail"><strong>Topic</strong>${p.topic}</div>
+          <div class="detail"><strong>Interpretation</strong>${interpretX(p.x)} and ${interpretY(p.y)}.</div>
+          <div class="detail"><strong>Placement rationale</strong>${p.rationale}</div>
+        </div>
+        <p>
+          The coordinates reflect an interpretive reading of the SECAI people pages: topic wording on the Graduate School page and chair descriptions on the Academic Fellows page. They are meant as a useful visual summary rather than a strict quantitative benchmark.
+        </p>
+      `;
+    }
+
+    function interpretX(x) {
+      if (x < -0.75) return 'very strongly on the model-centric AI side';
+      if (x < -0.35) return 'moderately on the model-centric AI side';
+      if (x < 0.15) return 'near the center between software models and physical systems';
+      if (x < 0.65) return 'moderately on the systems/devices side';
+      return 'very strongly on the systems/devices side';
+    }
+    function interpretY(y) {
+      if (y < -0.65) return 'very strongly foundational';
+      if (y < -0.20) return 'moderately foundational';
+      if (y < 0.20) return 'near the middle between foundations and applications';
+      if (y < 0.65) return 'moderately application-facing';
+      return 'very strongly application-facing';
+    }
+
+    searchInput.addEventListener('input', applyFilters);
+    areaFilter.addEventListener('change', applyFilters);
+    groupFilter.addEventListener('change', applyFilters);
+    resetBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      areaFilter.value = 'All';
+      groupFilter.value = 'Graduate School';
+      selected = people.find(p => p.group === 'Graduate School') || people[0];
+      applyFilters();
+    });
+
+    initFilter();
+    applyFilters();
+  </script>
+</body>
+</html>
